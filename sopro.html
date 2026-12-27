@@ -62,7 +62,6 @@ input:focus,button:focus-visible{outline:3px solid var(--tape);outline-offset:1p
   <div>
     <div class="lbl" id="outLbl">Razão de sopro</div>
     <div class="big" id="out">0</div>
-    <div class="lbl" id="ddrLn"></div>
   </div>
   <svg id="svg" viewBox="0 0 150 130" aria-label="Matriz e balão"></svg>
 </div>
@@ -74,25 +73,17 @@ input:focus,button:focus-visible{outline:3px solid var(--tape);outline-offset:1p
   <p class="note">Use a largura do balão inteiro, não a de cada bobina.</p>
 </div>
 
-<div class="card form">
-  <h2>Estiramento e material</h2>
-  <div><label for="gap">Abertura "GAP" <i>(mm)</i></label><input id="gap" inputmode="decimal" value="1,80"></div>
-  <div><label for="esp">Espessura da parede <i>(mm)</i></label><input id="esp" inputmode="decimal" value="0,050"></div>
-  <div><label for="dens">Densidade <i>(g/cm³)</i></label><input id="dens" inputmode="decimal" value="0,920"></div>
-  <p class="note">A densidade não muda a razão de sopro nem o estiramento. Ela entra na gramatura e no peso por metro do balão.</p>
-</div>
-
 <div class="card conta" id="conta"></div>
 </div>
 
 <script>
 {
 const $=id=>document.getElementById(id);
-const K=0.637,ids=['larg','bur','mat','gap','esp','dens'];
+const K=0.637,ids=['larg','bur','mat'];
 let modo='R';
 const num=v=>{let s=String(v).trim();if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');const n=parseFloat(s);return isFinite(n)&&n>=0?n:0};
 const f=(n,d)=>n.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
-try{const s=JSON.parse(localStorage.getItem('sopro2')||'{}');ids.forEach(k=>{if(s[k]!=null)$(k).value=s[k]});if(s.modo)modo=s.modo}catch(e){}
+try{const s=JSON.parse(localStorage.getItem('sopro3')||'{}');ids.forEach(k=>{if(s[k]!=null)$(k).value=s[k]});if(s.modo)modo=s.modo}catch(e){}
 
 function draw(bur){
   const b=Math.min(Math.max(bur,0.3),6),dw=22,bw=dw*b,cx=75;
@@ -105,7 +96,7 @@ function draw(bur){
 }
 
 function calc(){
-  const D=num($('mat').value),gap=num($('gap').value),e=num($('esp').value),dn=num($('dens').value);
+  const D=num($('mat').value);
   let L,B,txt;
   if(modo==='R'){L=num($('larg').value);B=D?L*K/D:0;
     $('outLbl').textContent='Razão de sopro';$('out').textContent=f(B,2);
@@ -113,14 +104,9 @@ function calc(){
   else{B=num($('bur').value);L=B*D/K;
     $('outLbl').textContent='Largura do balão achatado';$('out').innerHTML=`${f(L,0)}<small>mm</small>`;
     txt=`Largura = ${f(B,2)} × ${f(D,0)} ÷ 0,637 = <b>${f(L,0)} mm</b>`;}
-  let ddr=0;
-  if(gap&&e&&B){ddr=gap/(e*B);$('ddrLn').innerHTML=`Razão de estiramento: <span class="sm" style="color:var(--ink)">${f(ddr,1)}</span>`;
-    txt+=`<br>Estiramento = ${f(gap,2)} ÷ (${f(e,3)} × ${f(B,2)}) = <b>${f(ddr,1)}</b>`;}
-  else $('ddrLn').textContent='';
-  if(e&&dn){const gr=e*dn*1000,km=(L/1000)*e*2*dn;txt+=`<br>Gramatura = ${f(e,3)} × ${f(dn,3)} × 1000 = <b>${f(gr,1)} g/m²</b><br>Peso por metro do balão = ${f(L/1000,3)} × ${f(e,3)} × 2 × ${f(dn,3)} = <b>${f(km*1000,1)} g/m</b>`}
   $('conta').innerHTML=txt;
   draw(B);
-  try{const s={modo};ids.forEach(k=>s[k]=$(k).value);localStorage.setItem('sopro2',JSON.stringify(s))}catch(e){}
+  try{const s={modo};ids.forEach(k=>s[k]=$(k).value);localStorage.setItem('sopro3',JSON.stringify(s))}catch(e){}
 }
 function setModo(m){modo=m;$('mR').setAttribute('aria-pressed',m==='R');$('mL').setAttribute('aria-pressed',m==='L');$('kL').hidden=m!=='R';$('kB').hidden=m!=='L';calc()}
 $('mR').onclick=()=>setModo('R');$('mL').onclick=()=>setModo('L');
