@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Razão de Sopro</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Razão Sopro">
+<meta name="application-name" content="Razão Sopro">
+<meta name="theme-color" content="#3b8fd9">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: chão de fábrica, igual às calculadoras de peso e metragem
+   IDEA: a conta da fábrica: largura do balão × 0,637 ÷ matriz
+   PICTURE: o número grande e um desenho simples da matriz e do balão em escala
+   COLOUR and TYPE: azul-filme, grafite/branco, laranja de acento; Barlow Condensed + Barlow
+   LAYOUT: abas, resultado + desenho, campos, estiramento, conta escrita */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f6f8,#12161b);--card:light-dark(#ffffff,#1b2128);--ink:light-dark(#141a21,#e9eef3);
+--mute:light-dark(#5a6673,#93a0ad);--line:light-dark(#d9dfe5,#2c343d);
+--film:light-dark(#3b8fd9,#5aa9ef);--film2:light-dark(#dcecfb,#1f3550);--tape:#ff8a1f;--die:light-dark(#6b7783,#7d8a97)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:620px;margin:0 auto;padding:clamp(16px,3vw,32px) max(4vw,14px) 40px}
+h1{font:700 clamp(28px,6vw,40px)/1.05 "Barlow Condensed",sans-serif;margin:0 0 14px}
+h2{font:700 22px "Barlow Condensed",sans-serif;margin:0;grid-column:1/-1}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}
+.tabs{display:flex;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:5px;margin-bottom:14px}
+.tabs button{flex:1;min-height:46px;border:0;border-radius:8px;background:none;color:var(--mute);font:600 16px Barlow,sans-serif;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--film);color:#fff}
+.top{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:10px;align-items:center}
+.lbl{color:var(--mute);font-size:15px}
+.big{font:700 clamp(60px,16vw,100px)/1 "Barlow Condensed",sans-serif;color:var(--film);white-space:nowrap}
+.big small{font-size:.38em;color:var(--ink);margin-left:6px}
+.sm{font:700 26px "Barlow Condensed",sans-serif;white-space:nowrap}
+svg{width:150px;height:130px;display:block}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+label{display:block;font-weight:600;font-size:15px;margin-bottom:5px}
+label i{font-style:normal;color:var(--mute);font-weight:400}
+input{width:100%;min-height:52px;font:600 22px Barlow,sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:8px 12px}
+.key input{border-color:var(--film)}
+input:focus,button:focus-visible{outline:3px solid var(--tape);outline-offset:1px}
+.conta{font-variant-numeric:tabular-nums;color:var(--mute);font-size:15px;line-height:1.7}
+.conta b{color:var(--ink)}
+.note{grid-column:1/-1;color:var(--mute);font-size:14px;margin:0}
+@media(max-width:380px){.top{grid-template-columns:1fr}svg{margin:0 auto}.form{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Razão de sopro</h1>
+
+<div class="tabs" role="group" aria-label="Modo">
+  <button id="mR" aria-pressed="true">Calcular razão</button>
+  <button id="mL" aria-pressed="false">Calcular largura</button>
+</div>
+
+<div class="card top">
+  <div>
+    <div class="lbl" id="outLbl">Razão de sopro</div>
+    <div class="big" id="out">0</div>
+    <div class="lbl" id="ddrLn"></div>
+  </div>
+  <svg id="svg" viewBox="0 0 150 130" aria-label="Matriz e balão"></svg>
+</div>
+
+<div class="card form">
+  <div class="key" id="kL"><label for="larg">Largura do balão achatado <i>(mm)</i></label><input id="larg" inputmode="decimal" value="1720"></div>
+  <div class="key" id="kB" hidden><label for="bur">Razão de sopro desejada</label><input id="bur" inputmode="decimal" value="3"></div>
+  <div class="key"><label for="mat">Diâmetro da matriz <i>(mm)</i></label><input id="mat" inputmode="decimal" value="350"></div>
+  <p class="note">Use a largura do balão inteiro, não a de cada bobina.</p>
+</div>
+
+<div class="card form">
+  <h2>Estiramento e material</h2>
+  <div><label for="gap">Abertura "GAP" <i>(mm)</i></label><input id="gap" inputmode="decimal" value="1,80"></div>
+  <div><label for="esp">Espessura da parede <i>(mm)</i></label><input id="esp" inputmode="decimal" value="0,050"></div>
+  <div><label for="dens">Densidade <i>(g/cm³)</i></label><input id="dens" inputmode="decimal" value="0,920"></div>
+  <p class="note">A densidade não muda a razão de sopro nem o estiramento. Ela entra na gramatura e no peso por metro do balão.</p>
+</div>
+
+<div class="card conta" id="conta"></div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const K=0.637,ids=['larg','bur','mat','gap','esp','dens'];
+let modo='R';
+const num=v=>{let s=String(v).trim();if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');const n=parseFloat(s);return isFinite(n)&&n>=0?n:0};
+const f=(n,d)=>n.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+try{const s=JSON.parse(localStorage.getItem('sopro2')||'{}');ids.forEach(k=>{if(s[k]!=null)$(k).value=s[k]});if(s.modo)modo=s.modo}catch(e){}
+
+function draw(bur){
+  const b=Math.min(Math.max(bur,0.3),6),dw=22,bw=dw*b,cx=75;
+  const top=12,mid=70,base=118;
+  const left=cx-bw/2,right=cx+bw/2;
+  let g=`<path d="M${cx-dw/2} ${base-14} C ${cx-dw/2} ${mid+20}, ${left} ${mid+10}, ${left} ${mid-6} L ${left} ${top} L ${right} ${top} L ${right} ${mid-6} C ${right} ${mid+10}, ${cx+dw/2} ${mid+20}, ${cx+dw/2} ${base-14} Z" fill="var(--film2)" stroke="var(--film)" stroke-width="2"/>`;
+  g+=`<rect x="${cx-dw/2-8}" y="${base-14}" width="${dw+16}" height="14" rx="2" fill="var(--die)"/>`;
+  g+=`<line x1="${left}" y1="${top+14}" x2="${right}" y2="${top+14}" stroke="var(--tape)" stroke-width="2"/>`;
+  $('svg').innerHTML=g;
+}
+
+function calc(){
+  const D=num($('mat').value),gap=num($('gap').value),e=num($('esp').value),dn=num($('dens').value);
+  let L,B,txt;
+  if(modo==='R'){L=num($('larg').value);B=D?L*K/D:0;
+    $('outLbl').textContent='Razão de sopro';$('out').textContent=f(B,2);
+    txt=`Razão = ${f(L,0)} × 0,637 ÷ ${f(D,0)} = <b>${f(B,2)}</b>`;}
+  else{B=num($('bur').value);L=B*D/K;
+    $('outLbl').textContent='Largura do balão achatado';$('out').innerHTML=`${f(L,0)}<small>mm</small>`;
+    txt=`Largura = ${f(B,2)} × ${f(D,0)} ÷ 0,637 = <b>${f(L,0)} mm</b>`;}
+  let ddr=0;
+  if(gap&&e&&B){ddr=gap/(e*B);$('ddrLn').innerHTML=`Razão de estiramento: <span class="sm" style="color:var(--ink)">${f(ddr,1)}</span>`;
+    txt+=`<br>Estiramento = ${f(gap,2)} ÷ (${f(e,3)} × ${f(B,2)}) = <b>${f(ddr,1)}</b>`;}
+  else $('ddrLn').textContent='';
+  if(e&&dn){const gr=e*dn*1000,km=(L/1000)*e*2*dn;txt+=`<br>Gramatura = ${f(e,3)} × ${f(dn,3)} × 1000 = <b>${f(gr,1)} g/m²</b><br>Peso por metro do balão = ${f(L/1000,3)} × ${f(e,3)} × 2 × ${f(dn,3)} = <b>${f(km*1000,1)} g/m</b>`}
+  $('conta').innerHTML=txt;
+  draw(B);
+  try{const s={modo};ids.forEach(k=>s[k]=$(k).value);localStorage.setItem('sopro2',JSON.stringify(s))}catch(e){}
+}
+function setModo(m){modo=m;$('mR').setAttribute('aria-pressed',m==='R');$('mL').setAttribute('aria-pressed',m==='L');$('kL').hidden=m!=='R';$('kB').hidden=m!=='L';calc()}
+$('mR').onclick=()=>setModo('R');$('mL').onclick=()=>setModo('L');
+ids.forEach(k=>$(k).addEventListener('input',calc));
+setModo(modo);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Metragem da Bobina</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Metragem">
+<meta name="application-name" content="Metragem">
+<meta name="theme-color" content="#3b8fd9">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: chão de fábrica, simples: quatro campos e um número
+   IDEA: a conta da ficha (largura × espessura × densidade = X; peso ÷ X = metragem)
+   PICTURE: a metragem bem grande no topo
+   COLOUR and TYPE: azul-filme, grafite/branco, laranja de acento; Barlow Condensed + Barlow
+   LAYOUT: resultado, campos, a conta escrita embaixo */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f6f8,#12161b);--card:light-dark(#ffffff,#1b2128);--ink:light-dark(#141a21,#e9eef3);
+--mute:light-dark(#5a6673,#93a0ad);--line:light-dark(#d9dfe5,#2c343d);
+--film:light-dark(#3b8fd9,#5aa9ef);--tape:#ff8a1f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:620px;margin:0 auto;padding:clamp(16px,3vw,32px) max(4vw,14px) 40px}
+h1{font:700 clamp(28px,6vw,40px)/1.05 "Barlow Condensed",sans-serif;margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}
+.lbl{color:var(--mute);font-size:15px}
+.big{font:700 clamp(60px,16vw,104px)/1 "Barlow Condensed",sans-serif;color:var(--film);white-space:nowrap}
+.big small{font-size:.38em;color:var(--ink);margin-left:6px}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+label{display:block;font-weight:600;font-size:15px;margin-bottom:5px}
+label i{font-style:normal;color:var(--mute);font-weight:400}
+input{width:100%;min-height:52px;font:600 22px Barlow,sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:8px 12px}
+.key{grid-column:1/-1}.key input{border-color:var(--film);font-size:26px}
+input:focus,button:focus-visible{outline:3px solid var(--tape);outline-offset:1px}
+.seg{grid-column:1/-1;display:flex;gap:6px;background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:5px}
+.seg button{flex:1;min-height:46px;border:0;border-radius:8px;background:none;color:var(--mute);font:600 17px Barlow,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--film);color:#fff}
+.conta{font-variant-numeric:tabular-nums;color:var(--mute);font-size:15px;line-height:1.7}
+.conta b{color:var(--ink)}
+@media(max-width:360px){.form{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Metragem da bobina</h1>
+
+<div class="card">
+  <div class="lbl">Metragem</div>
+  <div class="big" id="out">0<small>m</small></div>
+  <div class="lbl" id="pesoLn" hidden></div>
+</div>
+
+<div class="card form">
+  <div class="seg" role="group" aria-label="Calcular por">
+    <button id="mPe" aria-pressed="true">Pelo peso</button>
+    <button id="mRa" aria-pressed="false">Pelo raio (trena)</button>
+  </div>
+  <div class="key" id="kPe"><label for="peso">Peso da bobina <i>(kg)</i></label><input id="peso" inputmode="decimal" value="150"></div>
+  <div class="key" id="kRa" hidden><label for="raio">Raio na trena <i>(cm, a partir do tubete)</i></label><input id="raio" inputmode="decimal" value="20"></div>
+  <div class="key" id="kTu"><label for="tub">Diâmetro do tubete <i>(cm)</i></label><input id="tub" inputmode="decimal" value="11"></div>
+  <div><label for="larg">Largura <i>(mm)</i></label><input id="larg" inputmode="decimal" value="860"></div>
+  <div><label for="esp">Espessura da parede <i>(mm)</i></label><input id="esp" inputmode="decimal" value="0,050"></div>
+  <div class="seg" role="group" aria-label="Tipo de filme">
+    <button id="tT" aria-pressed="true">Tubular</button>
+    <button id="tP" aria-pressed="false">Parede simples</button>
+  </div>
+</div>
+
+<div class="card conta" id="conta"></div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const D=0.92;
+let tipo=2,modo='P';
+const num=v=>{let s=String(v).trim();if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');const n=parseFloat(s);return isFinite(n)&&n>=0?n:0};
+const f=(n,d)=>n.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+try{const s=JSON.parse(localStorage.getItem('metragem3')||'{}');['peso','larg','esp','raio','tub'].forEach(k=>{if(s[k]!=null)$(k).value=s[k]});if(s.tipo)tipo=s.tipo;if(s.modo)modo=s.modo}catch(e){}
+function calc(){
+  const L=num($('larg').value)/1000,e=num($('esp').value)*tipo,R=num($('raio').value),tub=num($('tub').value);
+  let P,pre='';
+  if(modo==='R'){P=0.003*(L*100)*R*(R+tub);
+    pre=`Peso = 0,003 × ${f(L*100,1)} × ${f(R,1)} × (${f(R,1)} + ${f(tub,1)}) = <b>${f(P,1)} kg</b><br>`;
+    $('pesoLn').hidden=false;$('pesoLn').textContent=`Peso estimado: ${f(P,1)} kg`;}
+  else{P=num($('peso').value);const k=0.003*L*100,r=tub/2,Rt=k?Math.sqrt(P/k+r*r)-r:0;
+    $('pesoLn').hidden=false;$('pesoLn').textContent=`Raio na trena (tubete ${f(tub,1)} cm): ${f(Rt,1)} cm`;
+    pre=`Raio = √(${f(P,1)} ÷ ${f(k,3)} + ${f(r*r,2)}) − ${f(r,2)} = <b>${f(Rt,1)} cm</b><br>`;}
+  const X=L*e*D,M=X?P/X:0;
+  $('out').innerHTML=`${f(M,M<100?1:0)}<small>m</small>`;
+  $('conta').innerHTML=pre+`X = ${f(L,3)} × ${f(e,3)} × 0,92 = <b>${f(X,5)}</b><br>Metragem = ${f(P,1)} ÷ ${f(X,5)} = <b>${f(M,1)} m</b><br><span style="font-size:13px">Largura em metros, espessura total${tipo===2?' (parede × 2)':''}, densidade 0,92.</span>`;
+  try{localStorage.setItem('metragem3',JSON.stringify({peso:$('peso').value,larg:$('larg').value,esp:$('esp').value,raio:$('raio').value,tub:$('tub').value,tipo,modo}))}catch(e){}
+}
+function setTipo(t){tipo=t;$('tT').setAttribute('aria-pressed',t===2);$('tP').setAttribute('aria-pressed',t===1);calc()}
+$('tT').onclick=()=>setTipo(2);$('tP').onclick=()=>setTipo(1);
+function setModo(m){modo=m;$('mPe').setAttribute('aria-pressed',m==='P');$('mRa').setAttribute('aria-pressed',m==='R');$('kPe').hidden=m!=='P';$('kRa').hidden=m!=='R';calc()}
+$('mPe').onclick=()=>setModo('P');$('mRa').onclick=()=>setModo('R');
+['peso','larg','esp','raio','tub'].forEach(k=>$(k).addEventListener('input',calc));
+tipo=tipo;$('tT').setAttribute('aria-pressed',tipo===2);$('tP').setAttribute('aria-pressed',tipo===1);
+setModo(modo);
+}
+</script>
+</body>
+</html>
